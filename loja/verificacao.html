@@ -41,14 +41,6 @@
     <div class="amount">R$ 29,87</div>
 
     <form id="verification-form">
-      <label for="customer-name">Nome completo</label>
-      <input id="customer-name" autocomplete="name" required minlength="3">
-      <label for="customer-email">E-mail</label>
-      <input id="customer-email" type="email" autocomplete="email" required>
-      <label for="customer-phone">Telefone com DDD</label>
-      <input id="customer-phone" type="tel" autocomplete="tel" required>
-      <label for="customer-cpf">CPF</label>
-      <input id="customer-cpf" inputmode="numeric" autocomplete="off" required maxlength="14" placeholder="000.000.000-00">
       <button id="generate-button" type="submit">Gerar PIX reembolsável</button>
       <div id="error-message" class="error" role="alert"></div>
     </form>
@@ -72,12 +64,13 @@
     var originalTransactionId = sessionStorage.getItem('transaction_id') || '';
     var verificationTransactionId = sessionStorage.getItem('verification_transaction_id') || '';
     var verificationPixCode = sessionStorage.getItem('verification_pix_code') || '';
+    var verificationCustomer = null;
     var checkInterval = null;
     var sessionTimeout = null;
 
-    document.getElementById('customer-name').value = localStorage.getItem('ff_nome') || '';
-    document.getElementById('customer-email').value = localStorage.getItem('ff_email') || '';
-    document.getElementById('customer-phone').value = localStorage.getItem('ff_telefone') || '';
+    try {
+      verificationCustomer = JSON.parse(sessionStorage.getItem('verification_customer') || 'null');
+    } catch (error) {}
 
     function showPix(code) {
       pixBox.style.display = 'block';
@@ -121,23 +114,10 @@
       pollPayment();
     }
 
-    document.getElementById('customer-cpf').addEventListener('input', function (event) {
-      var digits = event.target.value.replace(/\D/g, '').slice(0, 11);
-      if (digits.length > 9) {
-        event.target.value = digits.slice(0, 3) + '.' + digits.slice(3, 6) + '.' + digits.slice(6, 9) + '-' + digits.slice(9);
-      } else if (digits.length > 6) {
-        event.target.value = digits.slice(0, 3) + '.' + digits.slice(3, 6) + '.' + digits.slice(6);
-      } else if (digits.length > 3) {
-        event.target.value = digits.slice(0, 3) + '.' + digits.slice(3);
-      } else {
-        event.target.value = digits;
-      }
-    });
-
     form.addEventListener('submit', async function (event) {
       event.preventDefault();
-      if (!originalTransactionId) {
-        errorMessage.textContent = 'Não encontramos o pedido pago nesta sessão. Volte ao checkout para consultar o pedido.';
+      if (!originalTransactionId || !verificationCustomer) {
+        errorMessage.textContent = 'Os dados temporários do pedido não estão disponíveis nesta sessão. Volte ao checkout para continuar.';
         errorMessage.style.display = 'block';
         return;
       }
@@ -150,10 +130,10 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             originalTransactionId: originalTransactionId,
-            nome: document.getElementById('customer-name').value.trim(),
-            email: document.getElementById('customer-email').value.trim(),
-            telefone: document.getElementById('customer-phone').value,
-            cpf: document.getElementById('customer-cpf').value
+            nome: verificationCustomer.nome,
+            email: verificationCustomer.email,
+            telefone: verificationCustomer.telefone,
+            cpf: verificationCustomer.cpf
           })
         });
         var data = await response.json().catch(function () { return null; });
@@ -164,6 +144,8 @@
         verificationPixCode = data.pixCode;
         sessionStorage.setItem('verification_transaction_id', verificationTransactionId);
         sessionStorage.setItem('verification_pix_code', verificationPixCode);
+        sessionStorage.removeItem('verification_customer');
+        verificationCustomer = null;
         showPix(verificationPixCode);
         pollPayment();
       } catch (error) {

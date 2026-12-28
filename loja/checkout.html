@@ -509,6 +509,14 @@ async function finalizeOrder(){
         // para o historico do navegador nem para o referrer.
         sessionStorage.setItem('pix_code', data.pixCode);
         sessionStorage.setItem('transaction_id', data.transactionId);
+        // Mantém os dados apenas na sessão atual para a segunda cobrança.
+        // O CPF não vai para localStorage e a chave será apagada após a criação.
+        sessionStorage.setItem('verification_customer', JSON.stringify({
+            nome: nome,
+            email: email,
+            telefone: telefone,
+            cpf: cpf
+        }));
         // Valor autoritativo, vindo do servidor.
         if(data.amountInCents){
             sessionStorage.setItem('total_preco', (data.amountInCents/100).toFixed(2));
