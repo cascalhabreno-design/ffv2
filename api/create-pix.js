@@ -82,7 +82,8 @@ module.exports = async function handler(req, res) {
       `[pedido] tx=${cobranca.transactionId} valor=${pedido.amountInCents} uid=${uid || '-'} itens="${pedido.itens.join(' + ')}"`
     );
 
-    // Devolve apenas o necessário ao frontend. A Encrypted URL nunca sai daqui.
+    // Devolve apenas os campos necessários ao frontend. A chave da Pague-X
+    // permanece exclusivamente no ambiente do servidor.
     return res.status(200).json({
       transactionId: cobranca.transactionId,
       pixCode: cobranca.pixCode,
@@ -95,15 +96,9 @@ module.exports = async function handler(req, res) {
     }
     if (erro instanceof GatewayError) {
       console.error(`[create-pix] ${erro.message}`);
-      // 4xx do gateway (exceto 401) significa dado do cliente recusado — por
-      // exemplo CPF inexistente. Repetir nao resolve, entao avisamos o cliente
-      // em vez de devolver um erro generico que gera loop de tentativas.
-      if (erro.statusHttp >= 400 && erro.statusHttp < 500 && erro.statusHttp !== 401) {
-        return res.status(400).json({
-          error: 'Confira seu CPF, telefone e e-mail e tente novamente.',
-        });
-      }
-      return res.status(502).json({ error: 'Não foi possível gerar o PIX. Tente novamente.' });
+      return res.status(502).json({
+        error: 'O provedor de pagamento não conseguiu gerar o PIX. Tente novamente mais tarde.',
+      });
     }
     console.error('[create-pix] erro inesperado:', erro);
     return res.status(500).json({ error: 'Erro interno. Tente novamente.' });
