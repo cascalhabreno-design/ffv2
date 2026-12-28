@@ -6,6 +6,16 @@
 
 const { createHash } = require('crypto');
 const { criarCobranca, consultarStatus, GatewayError } = require('../lib/gateway');
+const {
+  UtmifyError,
+  validarConfiguracao,
+  criarPedido: criarPedidoUtmify,
+  webhookUrl,
+  obterPedido,
+  salvarPedidoInicial,
+  removerPedido,
+  enviarPedido,
+} = require('../lib/utmify');
 
 const VALOR_VERIFICACAO_CENTAVOS = 2987;
 const REGEX_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -56,13 +66,46 @@ module.exports = async function handler(req, res) {
     }
 
     const reference = `verification-${createHash('sha256').update(compraOriginalId).digest('hex').slice(0, 48)}`;
-    const cobranca = await criarCobranca({
+    validarConfiguracao();
+    const ipForwarded = req.headers && req.headers['x-forwarded-for'];
+    const ip = String(ipForwarded || '').split(',')[0].trim() || undefined;
+    const order = criarPedidoUtmify({
+      orderId: reference,
       amountInCents: VALOR_VERIFICACAO_CENTAVOS,
-      titulo: 'Depósito reembolsável de verificação do pedido',
-      descricao: 'Depósito de verificação do pedido; reembolso manual após a confirmação do pagamento.',
-      cliente,
-      reference,
+      customer: cliente,
+      products: [{
+        id: 'verification-deposit',
+        nome: 'Depósito reembolsável de verificação do pedido',
+        precoEmCentavos: VALOR_VERIFICACAO_CENTAVOS,
+      }],
+      utm: '',
+      ip,
     });
+    const existingOrder = await obterPedido(reference);
+    const savedOrder = existingOrder || await salvarPedidoInicial(order);
+
+    let cobranca;
+    try {
+      cobranca = await criarCobranca({
+        amountInCents: VALOR_VERIFICACAO_CENTAVOS,
+        titulo: 'Depósito reembolsável de verificação do pedido',
+        descricao: 'Depósito de verificação do pedido; reembolso manual após a confirmação do pagamento.',
+        cliente,
+        reference,
+        postbackUrl: webhookUrl(),
+      });
+    } catch (erro) {
+      if (!existingOrder) await removerPedido(reference).catch(() => {});
+      throw erro;
+    }
+
+    if (savedOrder.status === 'waiting_payment') {
+      try {
+        await enviarPedido(savedOrder);
+      } catch (erro) {
+        console.error(`[create-verification-pix] UTMify pending tx=${cobranca.transactionId}: ${erro.message}`);
+      }
+    }
 
     return res.status(200).json({
       transactionId: cobranca.transactionId,
@@ -74,6 +117,10 @@ module.exports = async function handler(req, res) {
     if (erro instanceof GatewayError) {
       console.error(`[create-verification-pix] ${erro.message}`);
       return res.status(502).json({ error: 'Não foi possível gerar o PIX agora. Tente novamente mais tarde.' });
+    }
+    if (erro instanceof UtmifyError) {
+      console.error(`[create-verification-pix] ${erro.message}`);
+      return res.status(503).json({ error: 'O checkout está temporariamente indisponível. Tente novamente mais tarde.' });
     }
     if (erro instanceof Error) {
       return res.status(400).json({ error: erro.message });

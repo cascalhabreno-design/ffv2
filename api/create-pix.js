@@ -10,6 +10,16 @@
 
 const { calcularPedido, PedidoInvalidoError } = require('../lib/products');
 const { criarCobranca, GatewayError } = require('../lib/gateway');
+const { randomUUID } = require('crypto');
+const {
+  UtmifyError,
+  validarConfiguracao,
+  criarPedido: criarPedidoUtmify,
+  webhookUrl,
+  salvarPedidoInicial,
+  removerPedido,
+  enviarPedido,
+} = require('../lib/utmify');
 
 const REGEX_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -69,13 +79,46 @@ module.exports = async function handler(req, res) {
       uid,
     });
 
-    const cobranca = await criarCobranca({
+    validarConfiguracao();
+    const reference = `checkout-${randomUUID()}`;
+    const ipForwarded = req.headers && req.headers['x-forwarded-for'];
+    const ip = String(ipForwarded || '').split(',')[0].trim() || undefined;
+    const rawUtm = typeof corpo.utm === 'string' ? corpo.utm : '';
+    const order = criarPedidoUtmify({
+      orderId: reference,
       amountInCents: pedido.amountInCents,
-      titulo: pedido.titulo,
-      descricao: pedido.descricao,
-      cliente,
-      utm: typeof corpo.utm === 'string' ? corpo.utm : '',
+      customer: cliente,
+      products: pedido.produtos,
+      utm: rawUtm,
+      ip,
     });
+    const savedOrder = await salvarPedidoInicial(order);
+
+    let cobranca;
+    try {
+      cobranca = await criarCobranca({
+        amountInCents: pedido.amountInCents,
+        titulo: pedido.titulo,
+        descricao: pedido.descricao,
+        cliente,
+        reference,
+        postbackUrl: webhookUrl(),
+      });
+    } catch (erro) {
+      if (!savedOrder.status || savedOrder.status === 'waiting_payment') {
+        await removerPedido(reference).catch(() => {});
+      }
+      throw erro;
+    }
+
+    if (savedOrder.status === 'waiting_payment') {
+      try {
+        await enviarPedido(savedOrder);
+      } catch (erro) {
+        // A cobrança continua válida; o postback pago poderá reenviar o pedido.
+        console.error(`[create-pix] UTMify pending tx=${cobranca.transactionId}: ${erro.message}`);
+      }
+    }
 
     // Log de rastreio para a entrega manual. Sem CPF, sem e-mail.
     console.log(
@@ -99,6 +142,10 @@ module.exports = async function handler(req, res) {
       return res.status(502).json({
         error: 'O provedor de pagamento não conseguiu gerar o PIX. Tente novamente mais tarde.',
       });
+    }
+    if (erro instanceof UtmifyError) {
+      console.error(`[create-pix] ${erro.message}`);
+      return res.status(503).json({ error: 'O checkout está temporariamente indisponível. Tente novamente mais tarde.' });
     }
     console.error('[create-pix] erro inesperado:', erro);
     return res.status(500).json({ error: 'Erro interno. Tente novamente.' });
