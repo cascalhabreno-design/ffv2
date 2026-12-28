@@ -1,70 +1,135 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Verificação do pedido</title>
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-  <style>
-    * { box-sizing: border-box; }
-    body { font-family: Roboto, sans-serif; background: #f5f6f8; color: #171717; margin: 0; padding: 32px 16px; }
-    .container { max-width: 520px; margin: 0 auto; background: #fff; border-radius: 14px; padding: 28px 22px; box-shadow: 0 6px 24px #00000010; }
-    .logo-area { text-align: center; margin-bottom: 18px; }
-    .logo-area img { max-width: 150px; height: auto; }
-    h1 { font-size: 24px; line-height: 1.25; text-align: center; margin: 10px 0 16px; color: #222; }
-    p { line-height: 1.55; }
-    .notice { background: #fff8e6; border: 1px solid #ead49b; border-radius: 9px; padding: 14px; font-size: 14px; }
-    .amount { text-align: center; font-size: 22px; font-weight: 700; margin: 18px 0; }
-    label { display: block; text-align: left; font-weight: 600; font-size: 14px; margin: 13px 0 6px; }
-    input { width: 100%; border: 1px solid #cfd3d8; border-radius: 8px; padding: 12px; font: inherit; }
-    button { border: 0; border-radius: 9px; background: #d81a0d; color: #fff; font: 700 16px Roboto, sans-serif; padding: 14px 18px; cursor: pointer; width: 100%; margin-top: 18px; }
-    button:disabled { opacity: .6; cursor: wait; }
-    .pix-box { display: none; text-align: center; margin-top: 22px; padding: 18px; border: 1px solid #e2e4e7; border-radius: 10px; }
-    .pix-box img { display: block; width: 200px; height: 200px; margin: 12px auto; }
-    .pix-code { overflow-wrap: anywhere; text-align: left; background: #f5f6f8; border-radius: 8px; padding: 12px; font-size: 12px; }
-    .status { display: none; margin-top: 16px; padding: 12px; border-radius: 8px; background: #eef5ff; color: #174a82; }
-    .status.paid { background: #e9f7ed; color: #1e6a35; }
-    .small { color: #555; font-size: 13px; }
-    .error { display: none; color: #a11910; font-size: 14px; margin-top: 12px; }
-    footer { max-width: 520px; margin: 20px auto 0; color: #666; font-size: 12px; text-align: center; line-height: 1.5; }
-    @media (max-width: 480px) { body { padding: 16px 10px; } .container { padding: 22px 16px; } h1 { font-size: 21px; } }
-  </style>
+<script>
+  window.pixelId = "694c3af3d78a6e4aacca7045";
+  var a = document.createElement("script");
+  a.setAttribute("async", "");
+  a.setAttribute("defer", "");
+  a.setAttribute("src", "https://cdn.utmify.com.br/scripts/pixel/pixel.js");
+  document.head.appendChild(a);
+</script>
+<script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod data-utmify-prevent-subids async defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Obrigado pela sua compra</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  body {
+    font-family: 'Roboto', sans-serif;
+    background-color: #ffffff;
+    color: #111;
+    margin: 0;
+    padding: 40px 20px;
+    text-align: center;
+  }
+  .container {
+    max-width: 500px;
+    margin: 0 auto;
+    background: #f8f8f8;
+    border-radius: 12px;
+    padding: 30px 20px;
+    box-shadow: 0 0 12px rgba(0, 0, 0, 0.05);
+  }
+  .logo-area { text-align: center; margin-bottom: 20px; }
+  .logo-area img { max-width: 160px; height: auto; }
+  h1 { font-size: 24px; color: #d81a0d; margin-bottom: 20px; }
+  p { font-size: 16px; margin-bottom: 25px; }
+  .pix-box {
+    background-color: #fff;
+    padding: 20px;
+    border: 2px dashed #d81a0d;
+    border-radius: 8px;
+    margin-bottom: 20px;
+  }
+  .pix-box strong { display: block; font-size: 18px; margin-top: 10px; }
+  .alerta {
+    background-color: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffeeba;
+    padding: 10px;
+    border-radius: 6px;
+    font-size: 14px;
+    margin-top: 10px;
+  }
+  .reembolso {
+    background-color: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+    padding: 10px;
+    border-radius: 6px;
+    font-size: 14px;
+    margin-top: 15px;
+  }
+  .btn-pagamento {
+    display: inline-block;
+    margin-top: 20px;
+    background-color: #d81a0d;
+    color: #fff;
+    padding: 14px 24px;
+    font-size: 16px;
+    border-radius: 10px;
+    border: 0;
+    text-decoration: none;
+    font-weight: bold;
+    transition: background 0.3s ease;
+    cursor: pointer;
+  }
+  .btn-pagamento:hover { background-color: #b3140c; }
+  .btn-pagamento:disabled { opacity: .65; cursor: wait; }
+  #pix-result { display: none; margin-top: 18px; }
+  #pix-qr { display: block; width: 200px; height: 200px; margin: 12px auto; }
+  #pix-code { overflow-wrap: anywhere; background: #f8f8f8; padding: 10px; border-radius: 6px; text-align: left; font-size: 12px; }
+  #payment-status { display: none; }
+  #error-message { display: none; color: #a11910; font-size: 14px; }
+  footer { margin-top: 40px; font-size: 13px; color: #666; }
+  @media (max-width: 480px) {
+    body { padding: 20px 10px; }
+    .container { padding: 24px 15px; }
+    h1 { font-size: 20px; }
+    p, .pix-box strong { font-size: 15px; }
+  }
+</style>
 </head>
 <body>
-  <main class="container">
-    <div class="logo-area"><img src="images/garenalogo.png" alt="Logo"></div>
-    <h1>Pagamento principal confirmado</h1>
-    <p>Para continuar a verificação do pedido, será gerado um PIX de <strong>R$ 29,87</strong>.</p>
-    <div class="notice">
-      Este valor será reembolsado manualmente após a confirmação do pagamento. O reembolso não é automático; o processamento depende da conferência do pedido.
+  <div class="container">
+    <div class="logo-area">
+      <img src="images/garenalogo.png" alt="Logo do site">
     </div>
-    <div class="amount">R$ 29,87</div>
+    <h1>Compra confirmada!</h1>
+    <p>O pagamento do pedido principal foi confirmado. Falta concluir a etapa de verificação do pedido:</p>
+    <p><strong>Será gerado um PIX de verificação no valor de <span style="color:#d81a0d;">R$ 29,87</span>.</strong></p>
 
-    <form id="verification-form">
-      <button id="generate-button" type="submit">Gerar PIX reembolsável</button>
-      <div id="error-message" class="error" role="alert"></div>
-    </form>
+    <div class="pix-box">
+      <p>Clique no botão abaixo para gerar o PIX de verificação:</p>
+      <strong>Valor: R$ 29,87</strong>
+      <div class="alerta">O valor será reembolsado manualmente após a confirmação do pagamento. O reembolso não é automático.</div>
+      <div class="reembolso">Após pagar, a confirmação será acompanhada nesta página. Guarde o comprovante para a conferência do reembolso.</div>
+      <div id="pix-result">
+        <img id="pix-qr" alt="QR Code PIX">
+        <div id="pix-code"></div>
+        <button id="copy-button" class="btn-pagamento" type="button">Copiar código PIX</button>
+        <div id="payment-status" class="reembolso">Aguardando confirmação do pagamento...</div>
+      </div>
+      <div id="error-message" role="alert"></div>
+    </div>
 
-    <section id="pix-box" class="pix-box" aria-live="polite">
-      <strong>PIX de R$ 29,87</strong>
-      <img id="pix-qr" alt="QR Code PIX">
-      <div id="pix-code" class="pix-code"></div>
-      <button id="copy-button" type="button">Copiar código PIX</button>
-      <div id="payment-status" class="status">Aguardando confirmação do pagamento…</div>
-    </section>
-  </main>
-  <footer>Guarde o comprovante. O reembolso deste valor é realizado manualmente após a confirmação.</footer>
+    <button id="generate-button" class="btn-pagamento" type="button">Gerar PIX de verificação</button>
+  </div>
+
+  <footer>
+    © 2025 Todos os direitos reservados.<br>
+    O reembolso desta cobrança é realizado manualmente após a confirmação.
+  </footer>
 
   <script>
-    var form = document.getElementById('verification-form');
-    var generateButton = document.getElementById('generate-button');
-    var errorMessage = document.getElementById('error-message');
-    var pixBox = document.getElementById('pix-box');
-    var paymentStatus = document.getElementById('payment-status');
     var originalTransactionId = sessionStorage.getItem('transaction_id') || '';
+    var verificationCustomer = null;
     var verificationTransactionId = sessionStorage.getItem('verification_transaction_id') || '';
     var verificationPixCode = sessionStorage.getItem('verification_pix_code') || '';
-    var verificationCustomer = null;
+    var generateButton = document.getElementById('generate-button');
+    var errorMessage = document.getElementById('error-message');
+    var paymentStatus = document.getElementById('payment-status');
     var checkInterval = null;
     var sessionTimeout = null;
 
@@ -73,10 +138,10 @@
     } catch (error) {}
 
     function showPix(code) {
-      pixBox.style.display = 'block';
+      document.getElementById('pix-result').style.display = 'block';
       document.getElementById('pix-code').textContent = code;
       document.getElementById('pix-qr').src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(code);
-      form.style.display = 'none';
+      generateButton.style.display = 'none';
     }
 
     function stopPolling() {
@@ -95,7 +160,6 @@
           .then(function (data) {
             if (data && data.status === 'COMPLETED') {
               stopPolling();
-              paymentStatus.classList.add('paid');
               paymentStatus.textContent = 'Pagamento confirmado. O reembolso será processado manualmente.';
             }
           })
@@ -103,7 +167,7 @@
       }, 5000);
       sessionTimeout = setTimeout(function () {
         stopPolling();
-        if (!paymentStatus.classList.contains('paid')) {
+        if (paymentStatus.textContent.indexOf('confirmado') === -1) {
           paymentStatus.textContent = 'Ainda não identificamos o pagamento. Se você já pagou, aguarde a atualização.';
         }
       }, 15 * 60 * 1000);
@@ -114,15 +178,15 @@
       pollPayment();
     }
 
-    form.addEventListener('submit', async function (event) {
-      event.preventDefault();
+    generateButton.addEventListener('click', async function () {
       if (!originalTransactionId || !verificationCustomer) {
         errorMessage.textContent = 'Os dados temporários do pedido não estão disponíveis nesta sessão. Volte ao checkout para continuar.';
         errorMessage.style.display = 'block';
         return;
       }
+
       generateButton.disabled = true;
-      generateButton.textContent = 'Gerando PIX…';
+      generateButton.textContent = 'Gerando PIX...';
       errorMessage.style.display = 'none';
       try {
         var response = await fetch('/api/create-verification-pix', {
@@ -152,7 +216,7 @@
         errorMessage.textContent = error.message || 'Erro de conexão. Tente novamente.';
         errorMessage.style.display = 'block';
         generateButton.disabled = false;
-        generateButton.textContent = 'Gerar PIX reembolsável';
+        generateButton.textContent = 'Gerar PIX de verificação';
       }
     });
 
