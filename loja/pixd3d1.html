@@ -299,7 +299,7 @@ var params = new URLSearchParams(window.location.search);
 var pixCode = sessionStorage.getItem('pix_code') || params.get('pix') || '';
 var transactionId = sessionStorage.getItem('transaction_id') || params.get('txid') || '';
 
-// QR Code gerado a partir do pixCode (a DuttyFy nao devolve imagem).
+// QR Code gerado a partir do código PIX retornado pelo gateway.
 if(pixCode){
     document.getElementById('pix-qr-img').src =
     'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' +
@@ -371,7 +371,7 @@ function closeCopiedPopup(){
 }
 
 // ── Polling do status ────────────────────────────────────────────────────────
-// Contrato DuttyFy: intervalo minimo de 5s, status 'COMPLETED' quando pago,
+// Consulta o gateway a cada 5s; o backend normaliza pagamento confirmado como 'COMPLETED',
 // sessao encerra em 15 minutos.
 var INTERVALO_MS = 5000;
 var LIMITE_SESSAO_MS = 15 * 60 * 1000;

@@ -392,7 +392,7 @@
 })();
 
 // ── Rastreamento: guarda a query string bruta da entrada ────────────────────
-// A DuttyFy espera a query string inteira, sem filtrar nada (utm_*, fbclid,
+// Captura a query string inteira, sem filtrar nada (utm_*, fbclid,
 // fbp, etc.). Primeiro toque vence: nao sobrescreve se ja houver valor.
 (function(){
     var bruta = window.location.search.replace(/^\?/,'');

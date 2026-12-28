@@ -420,8 +420,7 @@ document.getElementById('ob-overlay').addEventListener('click', function(e){
 });
 
 // ── Rastreamento ─────────────────────────────────────────────────────────────
-// A DuttyFy recebe a query string bruta, sem filtro. Normalmente ela e
-// capturada em loja.html; este bloco cobre quem cai direto no checkout.
+// Captura a query string bruta para manter os parâmetros de origem da visita.
 (function(){
     var bruta = window.location.search.replace(/^\?/,'');
     if(bruta && !sessionStorage.getItem('utm_raw')){
@@ -430,7 +429,7 @@ document.getElementById('ob-overlay').addEventListener('click', function(e){
 })();
 // ─────────────────────────────────────────────────────────────────────────────
 
-// Finaliza o pedido: envia SKUs ao backend, que cria a cobranca na DuttyFy
+// Finaliza o pedido: envia SKUs ao backend, que cria a cobrança no gateway.
 async function finalizeOrder(){
     var btn = document.querySelector('.ob-finalize');
     btn.textContent = 'Gerando PIX...';
