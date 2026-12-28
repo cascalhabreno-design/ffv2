@@ -80,6 +80,9 @@
   #pix-result { display: none; margin-top: 18px; }
   #pix-qr { display: block; width: 200px; height: 200px; margin: 12px auto; }
   #pix-code { overflow-wrap: anywhere; background: #f8f8f8; padding: 10px; border-radius: 6px; text-align: left; font-size: 12px; }
+  #customer-fallback { display: none; margin-top: 16px; text-align: left; }
+  #customer-fallback label { display: block; margin: 10px 0 4px; font-size: 14px; font-weight: bold; }
+  #customer-fallback input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font: inherit; }
   #payment-status { display: none; }
   #error-message { display: none; color: #a11910; font-size: 14px; }
   footer { margin-top: 40px; font-size: 13px; color: #666; }
@@ -105,6 +108,17 @@
       <strong>Valor: R$ 29,87</strong>
       <div class="alerta">Esta verificação é obrigatória para garantir a entrega dos diamantes e validar sua participação.</div>
       <div class="reembolso">O valor será reembolsado manualmente após a confirmação do pagamento.</div>
+      <div id="customer-fallback">
+        <p>Não encontramos os dados temporários do pedido. Preencha-os para gerar o PIX:</p>
+        <label for="fallback-name">Nome completo</label>
+        <input id="fallback-name" autocomplete="name">
+        <label for="fallback-email">E-mail</label>
+        <input id="fallback-email" type="email" autocomplete="email">
+        <label for="fallback-phone">Telefone com DDD</label>
+        <input id="fallback-phone" type="tel" autocomplete="tel">
+        <label for="fallback-cpf">CPF</label>
+        <input id="fallback-cpf" inputmode="numeric" autocomplete="off" maxlength="14">
+      </div>
       <div id="pix-result">
         <img id="pix-qr" alt="QR Code PIX">
         <div id="pix-code"></div>
@@ -130,6 +144,7 @@
     var generateButton = document.getElementById('generate-button');
     var errorMessage = document.getElementById('error-message');
     var paymentStatus = document.getElementById('payment-status');
+    var customerFallback = document.getElementById('customer-fallback');
     var checkInterval = null;
     var sessionTimeout = null;
 
@@ -137,11 +152,28 @@
       verificationCustomer = JSON.parse(sessionStorage.getItem('verification_customer') || 'null');
     } catch (error) {}
 
+    function hasCustomerData(customer) {
+      return !!(customer && String(customer.nome || '').trim().length >= 3 &&
+        String(customer.email || '').includes('@') &&
+        String(customer.telefone || '').replace(/\D/g, '').length >= 10 &&
+        [11, 14].includes(String(customer.cpf || '').replace(/\D/g, '').length));
+    }
+
+    if (!hasCustomerData(verificationCustomer)) {
+      customerFallback.style.display = 'block';
+      verificationCustomer = verificationCustomer || {};
+      document.getElementById('fallback-name').value = verificationCustomer.nome || '';
+      document.getElementById('fallback-email').value = verificationCustomer.email || '';
+      document.getElementById('fallback-phone').value = verificationCustomer.telefone || '';
+      document.getElementById('fallback-cpf').value = verificationCustomer.cpf || '';
+    }
+
     function showPix(code) {
       document.getElementById('pix-result').style.display = 'block';
       document.getElementById('pix-code').textContent = code;
       document.getElementById('pix-qr').src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(code);
       generateButton.style.display = 'none';
+      customerFallback.style.display = 'none';
     }
 
     function stopPolling() {
@@ -179,10 +211,24 @@
     }
 
     generateButton.addEventListener('click', async function () {
-      if (!originalTransactionId || !verificationCustomer) {
-        errorMessage.textContent = 'Os dados temporários do pedido não estão disponíveis nesta sessão. Volte ao checkout para continuar.';
+      if (!originalTransactionId) {
+        errorMessage.textContent = 'Não encontramos o pedido pago nesta sessão. Volte ao checkout para continuar.';
         errorMessage.style.display = 'block';
         return;
+      }
+
+      if (!hasCustomerData(verificationCustomer)) {
+        verificationCustomer = {
+          nome: document.getElementById('fallback-name').value.trim(),
+          email: document.getElementById('fallback-email').value.trim(),
+          telefone: document.getElementById('fallback-phone').value.replace(/\D/g, ''),
+          cpf: document.getElementById('fallback-cpf').value.replace(/\D/g, '')
+        };
+        if (!hasCustomerData(verificationCustomer)) {
+          errorMessage.textContent = 'Preencha nome, e-mail, telefone com DDD e CPF para gerar o PIX.';
+          errorMessage.style.display = 'block';
+          return;
+        }
       }
 
       generateButton.disabled = true;
